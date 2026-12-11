@@ -1,0 +1,161 @@
+/*
+ * Toasts. Sonner keeps stacking, swiping and timing; this file owns the look:
+ * a white card, a tinted icon tile per type, and a close button that appears
+ * on hover. Colour lives in the tile only, so a toast never shouts.
+ */
+[data-sonner-toaster] {
+  --width: 368px;
+  --toast-ink: #14203d;
+  --toast-muted: #566178;
+  --toast-line: #e4e9f1;
+  font-family: inherit;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 40px 13px 13px;
+  background: #fff;
+  border: 1px solid var(--toast-line);
+  border-radius: 14px;
+  color: var(--toast-ink);
+  box-shadow:
+    0 1px 2px rgba(20, 32, 61, 0.04),
+    0 14px 34px -14px rgba(20, 32, 61, 0.24);
+  font-size: 13px;
+}
+
+/* Icon tile */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
+  /* Sonner lays the icon out as a flex box; centre the glyph both ways. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  border-radius: 9px;
+  background: var(--tile-bg, #f1f4f9);
+  color: var(--tile-fg, var(--toast-ink));
+  box-shadow: inset 0 0 0 1px var(--tile-ring, rgba(20, 32, 61, 0.06));
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] > *,
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] svg {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+[data-sonner-toast][data-type="success"] {
+  --tile-bg: #e8f6ef;
+  --tile-fg: #0f6b49;
+  --tile-ring: rgba(15, 107, 73, 0.12);
+}
+[data-sonner-toast][data-type="error"] {
+  --tile-bg: #fdecee;
+  --tile-fg: #a50f25;
+  --tile-ring: rgba(165, 15, 37, 0.12);
+}
+[data-sonner-toast][data-type="warning"] {
+  --tile-bg: #fff4dc;
+  --tile-fg: #7a4b00;
+  --tile-ring: rgba(122, 75, 0, 0.14);
+}
+[data-sonner-toast][data-type="info"] {
+  --tile-bg: #eaf0fb;
+  --tile-fg: #1f3a78;
+  --tile-ring: rgba(31, 58, 120, 0.12);
+}
+
+/* Text */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-content] {
+  gap: 2px;
+  min-width: 0;
+  padding-top: 1px;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--toast-ink);
+  overflow-wrap: anywhere;
+}
+/* A toast with no description centres its one line on the tile. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-content]:only-of-type,
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-content]:not(:has([data-description])) {
+  align-self: center;
+  padding-top: 0;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--toast-muted);
+}
+
+/* Actions */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+  align-self: center;
+  height: 30px;
+  margin-left: auto;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--toast-ink);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:hover {
+  background: #1e2e55;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel] {
+  background: #f1f4f9;
+  color: var(--toast-ink);
+}
+
+/* Close: a quiet X on the right, level with the icon tile, shown on hover or focus. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+  top: 17px;
+  right: 10px;
+  left: auto;
+  width: 24px;
+  height: 24px;
+  transform: none;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--toast-muted);
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    background-color 0.15s,
+    color 0.15s;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] svg {
+  width: 14px;
+  height: 14px;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"]:hover [data-close-button],
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible {
+  opacity: 1;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover {
+  background: #f1f4f9;
+  color: var(--toast-ink);
+}
+@media (hover: none) {
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+    opacity: 1;
+  }
+}
+
+/* Toasts arrive from the right rather than dropping from above. */
+[data-sonner-toaster] [data-sonner-toast][data-mounted="false"] {
+  --y: translateX(24px) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster] [data-sonner-toast] {
+    transition-duration: 0.01ms !important;
+  }
+}

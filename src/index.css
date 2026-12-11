@@ -1,0 +1,1239 @@
+@import "tailwindcss";
+
+/*
+ * Mockito brand palette.
+ * Navy = structure / trust / primary actions.
+ * Red = emphasis / progress / important actions only - never large surfaces.
+ * White + cool-white = space and cleanliness.
+ */
+@theme {
+    --color-navy: #14213d;
+    --color-navy-deep: #0b1630;
+    --color-navy-light: #24365c;
+    /*
+     * --color-brand is 4.17:1 on white and fails WCAG AA for normal text.
+     * Reserve it for large display type, borders, and non-text accents; use
+     * --color-brand-dark (5.47:1) for body-size text.
+     */
+    --color-brand: #e63946;
+    --color-brand-dark: #c92835;
+    --color-surface: #ffffff;
+    --color-canvas: #f6f8fb;
+    --color-line: #dfe5ee;
+    /*
+     * Control borders. WCAG 1.4.11 requires form control boundaries to reach
+     * 3:1 against their background; --color-line is 1.27:1 and is therefore
+     * reserved for decorative dividers only.
+     */
+    --color-line-strong: #7d8da8;
+    --color-ink: #0b1630;
+    --color-muted: #566178;
+
+    /* Admin workspace tokens (sidebar, overview, shared cards). */
+    --color-adm-ink: #14203d;
+    --color-adm-ink-hover: #1e2e55;
+    --color-adm-muted: #566178;
+    --color-adm-card: #e4e9f1;
+    --color-adm-field: #d5dbe6;
+    --color-adm-accent: #e5112d;
+    --color-adm-side-text: #c5cee0;
+    --color-adm-side-muted: #8d9bb8;
+    --color-adm-row-hover: #f8fafd;
+    --shadow-adm-card: 0 1px 2px rgba(20, 32, 61, 0.04);
+    --color-adm-soft: #f1f4f9;
+    --color-adm-hair: #eef1f6;
+    --color-adm-rail: #fbfcfe;
+    --color-adm-ok: #0f6b49;
+    --color-adm-warn: #7a4b00;
+    --color-adm-warn-text: #6b4400;
+    --color-adm-fail: #a50f25;
+    --color-adm-fail-text: #8e1022;
+    --color-adm-chip: #eaf0fb;
+    --color-adm-chip-border: #b7c8ee;
+    --color-adm-chip-text: #1f3a78;
+
+    /* Plus Jakarta Sans: a humanist sans used throughout the product. */
+    --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    /* Book face for long reading only: the passage and the writing brief.
+       UI chrome never uses it, so the paper reads as paper and the controls
+       read as controls. */
+    --font-serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+
+    /* Hairline for candidate surfaces: quieter than --color-line, used where
+       a divider only needs to separate, never to frame. */
+    --color-hairline: #e9edf3;
+
+    /* One easing curve for the whole candidate experience. Fast to respond,
+       soft to land — nothing bounces, nothing overshoots. */
+    --ease-calm: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    /* Type scale tokens. */
+    --tracking-display: -0.02em;
+    --tracking-tight: -0.01em;
+}
+
+/*
+ * Admin and staff screens run a notch smaller. Set on <html> (by AppShell) so
+ * portalled dialogs and menus follow. Candidate and exam screens keep 16px.
+ * --text-xs is held at 12px so the smallest text does not shrink with it.
+ */
+html[data-density="compact"] {
+    font-size: 93.75%;
+    --text-xs: 0.8rem;
+}
+
+/* ===== Base layer ===== */
+@layer base {
+    html {
+        /* Tabular numerals + stylistic sets by default for any number-heavy
+       content (timers, counts, percentages). */
+        font-feature-settings: "ss01", "cv01", "cv02", "tnum";
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-canvas font-sans text-ink antialiased;
+        font-synthesis: none;
+    }
+
+    /* Calm, exam-appropriate body copy defaults. Components opt out with
+       explicit text size / leading classes. */
+    p {
+        @apply leading-relaxed;
+    }
+
+    /* Display headings: tighter tracking + heavier weight + responsive scale. */
+    h1 {
+        @apply font-bold;
+        letter-spacing: var(--tracking-display);
+        font-size: clamp(1.75rem, 2.5vw + 1rem, 2.5rem);
+        line-height: 1.15;
+    }
+
+    h2 {
+        @apply font-bold;
+        letter-spacing: var(--tracking-tight);
+        font-size: clamp(1.375rem, 1.5vw + 0.875rem, 1.75rem);
+        line-height: 1.2;
+    }
+
+    h3 {
+        @apply font-semibold;
+        letter-spacing: var(--tracking-tight);
+        font-size: 1.125rem;
+        line-height: 1.3;
+    }
+
+    small {
+        @apply text-xs text-muted;
+    }
+
+    /* Native buttons: ensure pointer cursor + inherit font + reset UA
+     defaults. Components can still override. */
+    button {
+        @apply cursor-pointer;
+        font: inherit;
+        color: inherit;
+    }
+
+    button:disabled {
+        @apply cursor-not-allowed;
+    }
+
+    /* Every interactive element eases its colour, border, shadow and
+       transform changes instead of snapping. Only paint/composite properties
+       are listed, so no transition can ever animate layout. Utility classes
+       (`transition-*`) still win because they live in a later layer. */
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [role="tab"],
+    [role="switch"] {
+        transition-property: color, background-color, border-color, box-shadow,
+            opacity, transform, outline-color;
+        transition-duration: 160ms;
+        transition-timing-function: var(--ease-calm);
+    }
+
+    /* Focus-visible: a 2px ring at 2px offset so it never clips against card
+     edges. The ring colour follows the surface: navy is 16:1 on light
+     backgrounds but would be invisible (1:1) on the navy sidebar and exam
+     header, so dark surfaces switch to white. */
+    :focus-visible {
+        outline: 2px solid var(--color-navy);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+
+    /* Anything sitting on a navy surface gets a light focus ring instead. */
+    .on-dark :focus-visible,
+    .on-dark :focus-visible:focus-visible {
+        outline-color: #ffffff;
+    }
+
+    /* Programmatic focus targets: the route focus manager moves focus to each
+       page's <h1> and modals focus their container — both through
+       tabindex="-1", which is by definition never tab-reachable. Chrome
+       matches :focus-visible on that script focus, painting a full-width
+       rectangle around every page heading after navigation. The focus move
+       itself stays (screen readers need it; the live region announces the
+       page), only the ring is dropped. Keyboard users still get rings on
+       everything they can actually Tab to. */
+    [tabindex="-1"]:focus,
+    [tabindex="-1"]:focus-visible {
+        outline: none;
+    }
+}
+
+/* ===== TipTap editor ===== */
+
+/* Kill the browser focus outline on the editor - it draws an ugly full-width
+   box around the whole canvas while typing. Focus is communicated by the
+   caret itself. */
+.tiptap,
+.tiptap:focus,
+.tiptap:focus-visible,
+.ProseMirror,
+.ProseMirror:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Blinking caret in the brand navy, slightly thicker for visibility. */
+.tiptap {
+    caret-color: var(--color-navy);
+}
+
+/* Placeholder for empty paragraphs (needs @tiptap/extension-placeholder). */
+.tiptap p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    color: var(--color-muted);
+    pointer-events: none;
+    height: 0;
+    float: left;
+}
+
+/* ===== Reading prose ===== */
+
+/*
+ * Prose typography lives in `candidate-renderer.tsx` as a `variant="prose"`
+ * class on the editor, NOT here. `splitContent` unwraps the `passage_block`
+ * node before TipTap ever sees it, so the passage arrives as bare paragraphs
+ * and no node view renders a wrapper element for a global class to hook onto.
+ *
+ * The one rule that belongs in global CSS is the measure, because it is a
+ * property of the pane rather than of any element inside it: the passage
+ * column should never be wider than a comfortable line length no matter how
+ * far a candidate drags the divider.
+ */
+section[aria-label="Reading passage"] .tiptap {
+    max-width: 68ch;
+}
+
+/*
+ * The passage and the writing brief are set in the book face. Long reading
+ * is easier and calmer in a serif with generous leading; everything a
+ * candidate *operates* (inputs, options, labels) stays in the UI sans.
+ */
+.paper-serif .tiptap,
+section[aria-label="Reading passage"] .tiptap {
+    font-family: var(--font-serif);
+    line-height: 1.75;
+    font-feature-settings: "kern", "liga", "onum" 0;
+    text-wrap: pretty;
+}
+
+.paper-serif .tiptap h1,
+.paper-serif .tiptap h2,
+.paper-serif .tiptap h3,
+section[aria-label="Reading passage"] .tiptap h1,
+section[aria-label="Reading passage"] .tiptap h2,
+section[aria-label="Reading passage"] .tiptap h3 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.005em;
+}
+
+/* ===== Candidate question numbers on inline gaps ===== */
+
+/*
+ * The number printed beside a single inline gap ("Notice 1: Lost cat in (1) ___"").
+ * The number itself is written as a `data-question-marker` attribute by the
+ * delivery shell, which owns the nodeId -> question-number map; this rule only
+ * draws it.
+ *
+ * A pseudo-element rather than an inserted element, deliberately. Appending a
+ * real `<span>` into the editor hangs the entire exam: ProseMirror owns its
+ * DOM, it removes the foreign node on the next reconciliation, the shell's
+ * MutationObserver sees that removal and re-inserts it, and the loop spins
+ * forever. A pseudo-element lives in the CSSOM, so neither ProseMirror nor the
+ * observer can see it or react to it.
+ *
+ * `::before`, not `::after`, and the number goes BEFORE the field. The gap-fill
+ * control is a bare `<input data-question-id>`, so the annotated element is the
+ * input itself — and an `<input>` is a replaced element with no children and no
+ * pseudo-elements. As an `::after` on the input it rendered nothing at all,
+ * despite the attribute and the rule both being present.
+ *
+ * Drawn before rather than after so the number leads the blank: that is how
+ * IELTS prints gap-fill, and it keeps the number stable while the field grows.
+ */
+[data-question-marker]::before {
+    content: attr(data-question-marker);
+    margin-right: 0.25rem;
+    font-size: 0.75em;
+    font-weight: 700;
+    /* currentColor, not navy: navy on the Reverse (navy) and Khaki themes
+       made the number all but invisible. */
+    color: currentColor;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    pointer-events: none;
+}
+
+/* ===== Passage highlights and notes ===== */
+
+/*
+ * Painted through the CSS Custom Highlight API (see passage-annotations.tsx),
+ * so no element is ever inserted into the ProseMirror passage. The text colour
+ * is fixed to navy because the yellow must stay readable on the Reverse and
+ * Khaki themes too, where the passage text is light.
+ */
+::highlight(exam-highlight) {
+    background-color: rgb(253 224 71 / 0.6);
+    color: #0b1630;
+}
+::highlight(exam-note) {
+    background-color: rgb(253 224 71 / 0.6);
+    color: #0b1630;
+    text-decoration: underline dotted rgb(180 83 9);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+/* ===== Scrollbars ===== */
+
+/*
+ * No painted scrollbars in the exam.
+ *
+ * The shell pins the column to `h-dvh overflow-hidden` and lets `main` scroll,
+ * which is what keeps the header, the clock and the palette genuinely fixed.
+ * A painted 14px gutter on the right of `main` did two bad things: it stole
+ * 14px from the reading passage — the exact width this layout was rebuilt to
+ * recover — and on the passage pane it drew a second bright track right beside
+ * the first, so the screen read as two scrollbars for one document.
+ *
+ * `scrollbar-width: none` removes the gutter entirely, so the space is
+ * reclaimed rather than merely covered up. Scrolling is untouched: wheel,
+ * trackpad, touch, keyboard (arrows, Page Up/Down, Home/End) and the palette's
+ * own jump all still work. It is only the 14px of painted chrome that is gone.
+ *
+ * The scrollbar is NOT removed as an affordance. The exam shows a live clock,
+ * a fixed palette and a live question counter precisely so a candidate can
+ * always tell where they are without reading a scrollbar thumb. A scroll
+ * position indicator inside the scroller would be the honest replacement, and
+ * is worth adding; hiding the scrollbar without one trades a known quantity
+ * (an unfamiliar visual) for an unknown one.
+ *
+ * The `:focus-visible` rule below is what keeps this safe. A candidate who
+ * tabs into the passage gets a focus ring on the thing they reached, which is
+ * the real "you are here" signal, and is visible regardless of scrollbar.
+ */
+* {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+/* WebKit and Blink ignore `scrollbar-width`, so they need the pseudo-element.
+   Both are declared together: Firefox takes the standard property, Chromium
+   and WebKit take the pseudo-element, and neither is harmed by the other. */
+*::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
+/* ===== Page transitions ===== */
+
+/*
+ * A single, calm entrance for page content: 6px rise + fade over ~200ms.
+ * Applied per pathname (see AppShell), so navigation feels continuous
+ * instead of a hard cut. The global reduced-motion rule collapses this to
+ * instant for users who ask for that. Deliberately the ONLY page-level
+ * animation: an exam product earns trust through steadiness, not flourish.
+ */
+@keyframes page-enter {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.page-enter {
+    animation: page-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ===== Dialog entrance ===== */
+
+/*
+ * Modals used to snap into existence, which read as harsh next to the calm
+ * page transitions. The panel rises 8px and fades; the scrim darkens in.
+ * Both collapse to instant under the global reduced-motion rule.
+ */
+@keyframes modal-panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes modal-backdrop-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.modal-panel {
+    animation: modal-panel-in 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-backdrop {
+    animation: modal-backdrop-in 200ms ease-out;
+}
+
+/* ===== In-place content swaps ===== */
+
+/*
+ * Switching a part, a passage or a writing task replaces the content under
+ * the candidate's eyes. A hard cut reads as a page reload; this is a 180ms
+ * fade with a 4px settle, keyed on the part so it replays on each switch.
+ * Opacity + transform only, so it composites on the GPU and never shifts the
+ * layout around it.
+ */
+@keyframes content-swap {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.content-swap {
+    animation: content-swap 180ms var(--ease-calm) both;
+}
+
+/* Gentle staggered rise for list rows on candidate pages. The delay is set
+   per row via --i so nothing waits more than ~240ms in total. */
+.rise-in {
+    animation: content-swap 240ms var(--ease-calm) both;
+    animation-delay: calc(min(var(--i, 0), 6) * 40ms);
+}
+
+/* Calm skeleton: a slow breathing opacity, not a shimmer sweep. */
+@keyframes skeleton-breathe {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.55;
+    }
+}
+
+.skeleton {
+    animation: skeleton-breathe 1.6s ease-in-out infinite;
+}
+
+/* Dropdowns and the calendar (shared/ui/popover): grow out of their field. */
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        translate: 0 var(--pop-shift, -4px);
+        scale: 0.97;
+    }
+}
+@keyframes pop-out {
+    to {
+        opacity: 0;
+        translate: 0 var(--pop-shift, -4px);
+        scale: 0.98;
+    }
+}
+.pop-in,
+.pop-out {
+    transform-origin: top center;
+}
+[data-side="top"].pop-in,
+[data-side="top"].pop-out {
+    --pop-shift: 4px;
+    transform-origin: bottom center;
+}
+.pop-in {
+    animation: pop-in 0.16s ease-out;
+}
+.pop-out {
+    pointer-events: none;
+    animation: pop-out 0.14s ease-in forwards;
+}
+
+/* The calendar month slides in from the side you are moving toward. */
+@keyframes cal-slide {
+    from {
+        opacity: 0;
+        translate: var(--cal-from, 0) 0;
+    }
+}
+.cal-slide {
+    animation: cal-slide 0.22s ease-out;
+}
+
+/* A banner that has just become relevant. */
+@keyframes slide-in {
+    from {
+        opacity: 0;
+        translate: 0 -8px;
+    }
+}
+.slide-in {
+    animation: slide-in 0.3s ease-out;
+}
+
+/* AI generation: a slow light sweep across a running progress bar. */
+@keyframes ai-sweep {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(250%);
+    }
+}
+
+.ai-bar-running {
+    position: relative;
+    overflow: hidden;
+}
+
+.ai-bar-running::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    animation: ai-sweep 2.4s ease-in-out infinite;
+}
+
+/* Admin skeleton blocks: soft gray with a gentle shimmer sweep. */
+@keyframes adm-shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+.adm-skel {
+    background: linear-gradient(90deg, #eef1f6 25%, #f6f8fb 45%, #eef1f6 65%) 0 0 / 200% 100%;
+    border-radius: 8px;
+    animation: adm-shimmer 1.6s linear infinite;
+}
+
+/* Loading UI that only appears once a wait is long enough to notice: fast
+   loads paint nothing instead of flashing a skeleton or spinner. */
+@keyframes appear-late {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.appear-late {
+    animation: appear-late 200ms ease-out 220ms both;
+}
+
+/* Boot indicator: a short bar gliding along a hairline track. */
+@keyframes boot-bar {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(300%);
+    }
+}
+
+.boot-bar {
+    animation: boot-bar 1.4s var(--ease-calm) infinite;
+}
+
+/* Mockito loader (shared/ui/mockito-loader, and the static copy in
+   index.html): the glass fills, bubbles rise, the straw sips it down. One
+   2.8s cycle; the wave drifts on its own shorter loop. */
+@keyframes mk-level {
+    0% {
+        transform: translateY(17px);
+    }
+    45%,
+    62% {
+        transform: translateY(0);
+    }
+    92%,
+    100% {
+        transform: translateY(17px);
+    }
+}
+
+@keyframes mk-wave {
+    to {
+        transform: translateX(-8px);
+    }
+}
+
+@keyframes mk-bubble {
+    0% {
+        transform: translateY(0);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    70%,
+    100% {
+        transform: translateY(-13px);
+        opacity: 0;
+    }
+}
+
+@keyframes mk-sip {
+    0%,
+    55% {
+        transform: translateY(0);
+    }
+    70%,
+    85% {
+        transform: translateY(0.9px);
+    }
+    100% {
+        transform: translateY(0);
+    }
+}
+
+.mk-load .mk-level {
+    animation: mk-level 2.8s var(--ease-calm, cubic-bezier(0.4, 0, 0.2, 1)) infinite;
+}
+
+.mk-load .mk-wave {
+    animation: mk-wave 1.1s linear infinite;
+}
+
+.mk-load .mk-bubble {
+    animation: mk-bubble 1.4s ease-out infinite;
+}
+
+.mk-load .mk-bubble-2 {
+    animation-delay: 0.45s;
+}
+
+.mk-load .mk-bubble-3 {
+    animation-delay: 0.9s;
+}
+
+.mk-load .mk-straw {
+    animation: mk-sip 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mk-load .mk-level {
+        animation: none;
+        transform: translateY(7px);
+    }
+
+    .mk-load .mk-wave,
+    .mk-load .mk-bubble,
+    .mk-load .mk-straw {
+        animation: none;
+    }
+
+    .mk-load .mk-bubble {
+        opacity: 0;
+    }
+}
+
+/* The listening progress bar fills with a transform, not a width change:
+   width animates layout on every timeupdate, scaleX only composites. */
+.audio-fill {
+    transform-origin: left center;
+    transition: transform 250ms linear;
+}
+
+/* Thin top progress line for the exam header. */
+.progress-line {
+    transform-origin: left center;
+    transition: transform 400ms var(--ease-calm);
+}
+
+/* ===== Question palette ===== */
+
+/*
+ * Nothing to declare here any more.
+ *
+ * This file used to own `.palette-grid { grid-template-columns: repeat(
+ * var(--palette-cols, 1), minmax(0, 1fr)) }`, and `--palette-cols` was
+ * measured in JS by `fitColumns` in `question-palette.tsx`. Both are deleted.
+ *
+ * The palette is now a wrapping flex row along the bottom of the exam, so
+ * there is no column count to decide. Three CSS approaches were tried first and
+ * are recorded so they are not retried:
+ *
+ *  - `min-height` media queries measure the WINDOW. The exam shell is `h-dvh`,
+ *    so a 950px-tall window yields a ~714px viewport once the browser chrome is
+ *    subtracted. The query saw 950, chose a layout the palette had no room for,
+ *    and hid 28 of the 40 questions.
+ *  - Container queries measure the right thing, but `container-type: size`
+ *    implies size containment in BOTH axes, which zeroes intrinsic width. The
+ *    rail was `w-max`, so it collapsed and clipped every row of numbers.
+ *  - Measuring in JS fixed all three, and was itself the problem: the rail was
+ *    `w-max shrink-0`, so flex gave it ~313px of a 1024px window and the
+ *    reading passage was squeezed to 29-34 characters per line. A layout that
+ *    is correct in isolation and wrong in the shell is the harder bug.
+ */
+
+/* ===== Reduced motion ===== */
+
+/* Any animation > 100ms collapses to instant for users who request it.
+   Honors the OS preference for accessibility. */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ===== Mocky, the AI mascot (features/ai/ui/mascot.tsx) ===== */
+
+.mascot {
+    position: relative;
+    display: block;
+}
+.mascot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.mascot-body {
+    transform-origin: 50% 100%;
+    animation: mascot-pop 0.35s ease-out;
+}
+/* The gutter an answer keeps for the one mascot, wherever it is. */
+.mascot-slot {
+    display: block;
+    flex: none;
+    width: 50px;
+    height: 58px;
+}
+.mascot-slot-empty {
+    height: 0;
+}
+.mascot-follower {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    padding: 0 2px;
+    cursor: pointer;
+}
+.mascot-follower-moving {
+    transition: translate 0.7s cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+.mascot-blink,
+.mascot-snore {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+/* The straw turns about where it meets the drink. */
+.mascot-straw {
+    transform-box: view-box;
+    transform-origin: 25px 25px;
+}
+.mascot-fizz {
+    opacity: 0;
+}
+
+/* Always: a little life. */
+.mascot {
+    animation: mascot-bob 3.6s ease-in-out infinite;
+}
+.mascot-blink {
+    animation: mascot-blink 3.6s ease-in-out infinite;
+}
+.mascot-wave {
+    animation: mascot-wave 4s linear infinite;
+}
+.mascot-gaze {
+    animation: mascot-gaze 2.4s ease-in-out infinite;
+}
+.mascot-snore {
+    animation: mascot-snore 4s ease-in-out infinite;
+}
+
+/* The signature: the straw sweeps round, the drink swirls and fizzes. */
+.mascot[data-action="stir"] .mascot-straw {
+    animation: mascot-stir 0.7s ease-in-out infinite;
+}
+.mascot[data-action="stir"] .mascot-wave {
+    animation-duration: 0.7s;
+}
+.mascot[data-action="stir"] .mascot-fizz {
+    animation: mascot-fizz 1.1s ease-in infinite;
+}
+.mascot-fizz:nth-of-type(2) {
+    animation-delay: 0.35s !important;
+}
+.mascot-fizz:nth-of-type(3) {
+    animation-delay: 0.7s !important;
+}
+
+/* The rest, only when something happens. */
+.mascot[data-action="hop"],
+.mascot[data-action="cheer"] {
+    animation: mascot-jump 0.7s ease-in-out infinite;
+}
+.mascot[data-action="lean"] {
+    animation: mascot-lean 1.4s ease-in-out infinite;
+}
+.mascot[data-action="doze"] {
+    animation: mascot-doze 4s ease-in-out infinite;
+}
+.mascot[data-action="shake"] {
+    animation: mascot-shake 0.4s ease-in-out 3;
+}
+
+.mascot-zzz i {
+    position: absolute;
+    top: 6px;
+    right: -2px;
+    font: 800 11px/1 var(--font-sans, sans-serif);
+    color: #6b7a99;
+    opacity: 0;
+    animation: mascot-zzz 2.4s ease-out infinite;
+}
+.mascot-zzz i:last-child {
+    animation-delay: 1.2s;
+}
+.mascot-sparkles i {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    background: #ffc53d;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    animation: mascot-sparkle 0.9s ease-out infinite;
+}
+.mascot-sparkles i:nth-child(1) {
+    top: 2px;
+    left: -6px;
+}
+.mascot-sparkles i:nth-child(2) {
+    top: -4px;
+    right: -5px;
+    animation-delay: 0.3s;
+}
+.mascot-sparkles i:nth-child(3) {
+    right: -8px;
+    bottom: 14px;
+    animation-delay: 0.6s;
+}
+
+@keyframes mascot-pop {
+    from {
+        scale: 0.88 1.1;
+    }
+    60% {
+        scale: 1.06 0.95;
+    }
+}
+@keyframes mascot-bob {
+    50% {
+        translate: 0 -3px;
+    }
+}
+@keyframes mascot-blink {
+    0%,
+    92%,
+    100% {
+        scale: 1 1;
+    }
+    95% {
+        scale: 1 0.1;
+    }
+}
+@keyframes mascot-wave {
+    to {
+        translate: 12px 0;
+    }
+}
+@keyframes mascot-lean {
+    50% {
+        rotate: 9deg;
+        translate: 3px 0;
+    }
+}
+@keyframes mascot-stir {
+    25% {
+        rotate: -42deg;
+    }
+    75% {
+        rotate: 12deg;
+    }
+}
+@keyframes mascot-gaze {
+    25% {
+        translate: -2px 0;
+    }
+    75% {
+        translate: 2px 0;
+    }
+}
+@keyframes mascot-fizz {
+    20% {
+        opacity: 1;
+    }
+    to {
+        translate: 0 -24px;
+        opacity: 0;
+    }
+}
+@keyframes mascot-doze {
+    50% {
+        rotate: 7deg;
+        translate: 0 1px;
+    }
+}
+@keyframes mascot-snore {
+    50% {
+        scale: 1.5;
+    }
+}
+@keyframes mascot-jump {
+    30% {
+        translate: 0 -7px;
+        scale: 0.96 1.05;
+    }
+    60% {
+        translate: 0 0;
+        scale: 1.07 0.93;
+    }
+}
+@keyframes mascot-shake {
+    25% {
+        translate: -3px 0;
+    }
+    75% {
+        translate: 3px 0;
+    }
+}
+@keyframes mascot-zzz {
+    25% {
+        opacity: 1;
+    }
+    to {
+        translate: 8px -14px;
+        opacity: 0;
+    }
+}
+@keyframes mascot-sparkle {
+    0% {
+        scale: 0;
+    }
+    50% {
+        scale: 1;
+        rotate: 45deg;
+    }
+    100% {
+        scale: 0;
+        rotate: 90deg;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mascot,
+    .mascot * {
+        animation: none !important;
+    }
+}
+
+/* ===== Candidate empty states (shared/ui/candidate-empty) =====
+   The scene rises in, the words follow, then each prop keeps a quiet loop. */
+@keyframes ce-rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.96);
+    }
+}
+@keyframes ce-text {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+@keyframes ce-float {
+    50% {
+        transform: translateY(-6px);
+        opacity: 1;
+    }
+}
+@keyframes ce-breathe {
+    50% {
+        opacity: 0.35;
+        transform: scale(0.88);
+    }
+}
+@keyframes ce-fan-back {
+    50% {
+        transform: rotate(-11deg) translateX(-6px);
+    }
+}
+@keyframes ce-fan-mid {
+    50% {
+        transform: rotate(-5deg) translateX(-2px);
+    }
+}
+@keyframes ce-fan-front {
+    50% {
+        transform: rotate(3deg) translateY(-3px);
+    }
+}
+@keyframes ce-pencil {
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0deg);
+    }
+    25% {
+        transform: translate(-6px, 4px) rotate(-4deg);
+    }
+    50% {
+        transform: translate(-12px, -14px) rotate(2deg);
+    }
+    75% {
+        transform: translate(-4px, -6px) rotate(-2deg);
+    }
+}
+@keyframes ce-line {
+    0%,
+    100% {
+        stroke-opacity: 0.16;
+    }
+    50% {
+        stroke-opacity: 0.32;
+    }
+}
+@keyframes ce-bar {
+    from {
+        transform: scaleY(0.05);
+    }
+}
+@keyframes ce-bar-idle {
+    50% {
+        transform: scaleY(var(--ce-to, 0.6));
+    }
+}
+@keyframes ce-sway {
+    50% {
+        transform: rotate(8deg);
+    }
+}
+
+.ce-scene {
+    animation: ce-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.ce-text {
+    animation: ce-text 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms both;
+}
+.ce-text-2 {
+    animation-delay: 260ms;
+}
+.ce-text-3 {
+    animation-delay: 340ms;
+}
+.ce-mote {
+    opacity: 0.6;
+    animation: ce-float 3.2s ease-in-out infinite;
+}
+.ce-mote-2 {
+    animation-delay: 1s;
+    animation-duration: 3.8s;
+}
+.ce-mote-3 {
+    animation-delay: 1.8s;
+}
+
+.ce-day {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ce-breathe 1.8s ease-in-out infinite;
+}
+
+.ce-sheet {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+}
+.ce-sheet-back {
+    transform: rotate(-8deg) translateX(-4px);
+    animation: ce-fan-back 4s ease-in-out infinite;
+}
+.ce-sheet-mid {
+    transform: rotate(-3deg);
+    animation: ce-fan-mid 4s ease-in-out infinite;
+}
+.ce-sheet-front {
+    animation: ce-fan-front 4s ease-in-out infinite;
+}
+
+.ce-pencil {
+    transform-box: fill-box;
+    transform-origin: 10% 90%;
+    animation: ce-pencil 3.6s ease-in-out infinite;
+}
+.ce-line {
+    animation: ce-line 3.6s ease-in-out infinite;
+}
+.ce-line-1 {
+    animation-delay: 0.9s;
+}
+.ce-line-2 {
+    animation-delay: 1.8s;
+}
+.ce-line-3 {
+    animation-delay: 2.7s;
+}
+
+.ce-bar {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation:
+        ce-bar 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+        ce-bar-idle 3.2s ease-in-out 900ms infinite;
+}
+.ce-bar-0 {
+    --ce-to: 0.55;
+}
+.ce-bar-1 {
+    --ce-to: 0.8;
+    animation-delay: 80ms, 1.1s;
+}
+.ce-bar-2 {
+    --ce-to: 0.45;
+    animation-delay: 160ms, 1.3s;
+}
+.ce-bar-3 {
+    --ce-to: 0.9;
+    animation-delay: 240ms, 1.5s;
+}
+.ce-ribbon {
+    transform-box: fill-box;
+    transform-origin: 70% 0%;
+    animation: ce-sway 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ce-scene,
+    .ce-text,
+    .ce-scene * {
+        animation: none !important;
+    }
+}
+
+/* Mocky's card on the candidate home (features/dashboard/ui/mocky-card). */
+@keyframes mc-card { from { opacity: 0; transform: translateY(10px); } }
+@keyframes mc-bubble {
+  0% { opacity: 0; transform: translateY(6px) scale(0.92); transform-origin: 0 100%; }
+  60% { opacity: 1; transform: translateY(-1px) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes mc-tip { from { opacity: 0; transform: translateY(4px); filter: blur(2px); } }
+@keyframes mc-mote { 0%, 100% { transform: translateY(0); opacity: 0.5; } 50% { transform: translateY(-6px); opacity: 1; } }
+.mc-card { animation: mc-card 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both; }
+.mc-bubble { transform-origin: 0 100%; animation: mc-bubble 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both; }
+.mc-tip { animation: mc-tip 0.4s ease-out both; }
+.mc-mote { animation: mc-mote 4s ease-in-out infinite; }
+.mc-mote-2 { animation-duration: 5.5s; animation-delay: -2s; }
+@media (prefers-reduced-motion: reduce) {
+  .mc-card, .mc-bubble, .mc-tip, .mc-mote { animation: none; }
+}
+
+/* Exam listening player (features/exam-delivery/ui/exam-audio-player). */
+.ap-fill { transition: clip-path 250ms linear; }
+.ap-eq i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: 50% 50%;
+  animation: ap-eq 1s ease-in-out infinite;
+}
+.ap-eq i:nth-child(2) { animation-delay: -0.35s; animation-duration: 0.9s; }
+.ap-eq i:nth-child(3) { animation-delay: -0.6s; animation-duration: 1.15s; }
+.ap-eq i:nth-child(4) { animation-delay: -0.15s; animation-duration: 0.8s; }
+@keyframes ap-eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+.ap-live { animation: ap-live 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes ap-live { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+.ap-range {
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+}
+.ap-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, currentColor var(--ap-fill), color-mix(in srgb, currentColor 18%, transparent) var(--ap-fill));
+}
+.ap-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, currentColor var(--ap-fill), color-mix(in srgb, currentColor 18%, transparent) var(--ap-fill));
+}
+.ap-range::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: currentColor;
+  border: 3px solid var(--exam-bg, #fff);
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 25%, transparent);
+}
+.ap-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: currentColor;
+  border: 3px solid var(--exam-bg, #fff);
+}
+.ap-range:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .ap-eq i, .ap-live { animation: none; }
+  .ap-eq i { transform: scaleY(0.7); }
+  .ap-fill { transition: none; }
+}
