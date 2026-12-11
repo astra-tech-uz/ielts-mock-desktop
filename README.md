@@ -28,9 +28,7 @@ npm run build
 
 The installer is written to `src-tauri/target/release/bundle`: an `.exe` on Windows, a `.dmg` on macOS. Each system builds its own.
 
-To get both from GitHub:
-
-Run **Actions → Build**, or push a tag such as `v0.1.0`. To give the installers a default server address, set the repository variable `VITE_API_URL` first.
+To publish both on GitHub, set the new version in `src-tauri/tauri.conf.json`, push, and run **Actions → Release**. The installers appear under **Releases**. To give the installers a default server address, set the repository variable `VITE_API_URL` first.
 
 The installers are not signed with a paid certificate yet, so Windows and macOS warn when they are first opened.
 
