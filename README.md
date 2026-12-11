@@ -18,7 +18,7 @@ cp .env.example .env     # Windows: copy .env.example .env
 npm run dev
 ```
 
-`VITE_API_URL` in `.env` is the backend address.
+`VITE_API_URL` in `.env` is the default server address. Leave it empty and the app asks for one on first start.
 
 ## Build an installer
 
@@ -30,17 +30,33 @@ The installer is written to `src-tauri/target/release/bundle`: an `.exe` on Wind
 
 To get both from GitHub:
 
-1. Set the repository variable `VITE_API_URL` to the public backend address.
-2. Run **Actions → Build**, or push a tag such as `v0.1.0`.
+Run **Actions → Build**, or push a tag such as `v0.1.0`. To give the installers a default server address, set the repository variable `VITE_API_URL` first.
 
 The installers are not signed with a paid certificate yet, so Windows and macOS warn when they are first opened.
+
+## Set up a center's computer
+
+One installer works for every center. On each computer:
+
+1. Create a standard Windows account for candidates, without administrator rights.
+2. Run the installer and choose to install **for all users**.
+3. Sign in to the candidates' account, open Mockito and enter the center's server address, such as `exam.yourcenter.uz`.
+4. Choose **Center settings → Protect this computer** and set a PIN. Windows asks for an administrator's password.
+
+From then on Mockito opens when that account signs in, fills the screen and blocks the keys that leave it. Task Manager is turned off for that account. The small lock tab on the left edge opens the administrator menu: leave an exam, turn protection off until the app closes, change the server or PIN, or close Mockito.
+
+- **Forgot the PIN?** In a standard account, the PIN box can remove protection with the computer administrator's password.
+- **Before uninstalling**, remove protection from the same menu. Otherwise Task Manager stays turned off.
+- **Limits.** Nothing can stop someone turning the power off. Ctrl+Alt+Del still opens its screen, with sign out on it. Protected mode is for Windows only so far.
+
+To try it in a debug build without changing Windows, set the environment variable `MOCKITO_TEST_PIN` to a PIN.
 
 ## Project layout
 
 | Path          | What it holds                                             |
 | ------------- | --------------------------------------------------------- |
 | `src/`        | The candidate screens                                     |
-| `src-tauri/`  | The native app: window, exam lock, saving files           |
+| `src-tauri/`  | The native app: window, exam lock, protected mode         |
 | `.github/`    | The Windows and macOS builds                              |
 
 ## How it differs from the website
