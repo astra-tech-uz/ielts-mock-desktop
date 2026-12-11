@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ROUTES } from "@/shared/config";
 import { Button, ExamSkeleton, MockitoMark, Modal } from "@/shared/ui";
+import { openAdminMenu, useProtection } from "@/features/center";
 import { useExamLock } from "@/shared/desktop";
 import { useBlockNavigation, playChime } from "@/shared/model";
 import { useAuthStore } from "@/app/stores/auth.store";
@@ -244,6 +245,13 @@ export function ExamDeliveryPage({
   const inProgress =
     !error && !!stage && stage.attempt.status === "in_progress";
   const blocker = useBlockNavigation(inProgress);
+  // On a protected computer only an administrator may leave the exam.
+  const mayLeave = useProtection((state) => !state.locked || state.leaving);
+  const stay = () => {
+    useProtection.setState({ leaving: false });
+    blocker?.reset?.();
+  };
+  useEffect(() => () => useProtection.setState({ leaving: false }), []);
   // Not while waiting: a candidate may leave during a break or before starting.
   useExamLock(inProgress && Boolean(stage?.attempt.startedAt) && !isPractice);
 
@@ -1752,7 +1760,7 @@ export function ExamDeliveryPage({
       {/* ===== Navigation block ===== */}
       <Modal
         open={blocker?.state === "blocked"}
-        onClose={() => blocker?.reset?.()}
+        onClose={stay}
         title="Leave the exam?"
         size="md"
         footer={
@@ -1760,13 +1768,25 @@ export function ExamDeliveryPage({
             <Button
               type="button"
               variant="ghost"
-              onClick={() => blocker?.reset?.()}
+              onClick={stay}
             >
               Stay
             </Button>
-            <Button type="button" onClick={() => blocker?.proceed?.()}>
-              Leave anyway
-            </Button>
+            {mayLeave ? (
+              <Button type="button" onClick={() => blocker?.proceed?.()}>
+                Leave anyway
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={() => {
+                  stay();
+                  openAdminMenu();
+                }}
+              >
+                Enter PIN
+              </Button>
+            )}
           </>
         }
       >

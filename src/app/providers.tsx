@@ -1,7 +1,10 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { RouterProvider } from "react-router";
+import { matchPath, RouterProvider } from "react-router";
 import { Toaster } from "sonner";
+import { AdminMenu } from "@/features/center";
+import ServerSetupPage from "@/pages/server-setup";
 import { queryClient } from "@/shared/api";
+import { ROUTES, env } from "@/shared/config";
 import { router } from "./router/router";
 import "./toasts.css";
 
@@ -28,10 +31,13 @@ const ICONS = {
   close: <Glyph d="M6 6l12 12M18 6 6 18" />,
 };
 
+const inExam = () => matchPath("/exams/:id", router.state.location.pathname) !== null && !/participated$/.test(router.state.location.pathname);
+
 export function Providers() {
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      {env.backend ? <RouterProvider router={router} /> : <ServerSetupPage />}
+      <AdminMenu inExam={inExam} onLeaveExam={() => void router.navigate(ROUTES.candidate.exams)} />
       {/* Quiet toasts: white cards with a tinted icon tile per type (see
           toasts.css). At most three show; hovering one pauses them all. */}
       <Toaster position="top-right" visibleToasts={3} gap={10} duration={4000} closeButton icons={ICONS} />

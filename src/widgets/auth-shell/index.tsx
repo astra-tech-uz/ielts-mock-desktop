@@ -5,7 +5,7 @@ import { prefersReducedMotion } from "@/shared/lib/motion";
 import "./auth.css";
 
 /** Shared public authentication layout. Features own forms; this widget owns framing only. */
-export function AuthShell({ children }: { children: ReactNode }) {
+export function AuthShell({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const root = useRef<HTMLElement>(null);
 
   // Page-load timeline. Everything is visible at rest: GSAP only animates
@@ -69,7 +69,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <MockitoLockup className="auth-logo" />
         </div>
         {children}
-        <p className="auth-footer">Need help? Ask your exam center.</p>
+        <p className="auth-footer">
+          Need help? Ask your exam center.
+          {footer}
+        </p>
       </div>
     </main>
   );
