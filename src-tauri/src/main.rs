@@ -1,33 +1,15 @@
 // No console window behind the app on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod protection;
+#[cfg(windows)]
+mod windows;
+
 use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
-use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::{AppHandle, Emitter, Manager, State, Window, WindowEvent};
-
-/// True while a candidate is sitting a timed exam.
-#[derive(Default)]
-struct ExamLock(AtomicBool);
-
-impl ExamLock {
-    fn is_on(&self) -> bool {
-        self.0.load(Ordering::SeqCst)
-    }
-}
-
-#[tauri::command]
-fn set_exam_lock(locked: bool, window: Window, lock: State<ExamLock>) -> tauri::Result<()> {
-    if lock.0.swap(locked, Ordering::SeqCst) == locked {
-        return Ok(());
-    }
-    // A normal macOS full screen opens its own space, which a swipe leaves.
-    window.set_simple_fullscreen(locked)?;
-    window.set_always_on_top(locked)?;
-    // Keeps the paper out of screenshots and screen recordings.
-    window.set_content_protected(locked)
-}
+use protection::Protection;
+use tauri::{AppHandle, Emitter, Manager, Window, WindowEvent};
 
 #[tauri::command]
 fn save_to_downloads(app: AppHandle, name: String, bytes: Vec<u8>) -> Result<String, String> {
@@ -60,15 +42,17 @@ fn save_to_downloads(app: AppHandle, name: String, bytes: Vec<u8>) -> Result<Str
 }
 
 fn on_window_event(window: &Window, event: &WindowEvent) {
-    if !window.state::<ExamLock>().is_on() {
-        return;
-    }
+    let state = window.state::<Protection>();
     match event {
-        WindowEvent::CloseRequested { api, .. } => {
+        WindowEvent::CloseRequested { api, .. } if state.is_locked() => {
+            api.prevent_close();
+            let _ = window.emit("admin-menu-requested", ());
+        }
+        WindowEvent::CloseRequested { api, .. } if state.in_exam() => {
             api.prevent_close();
             let _ = window.emit("exam-close-requested", ());
         }
-        WindowEvent::Focused(false) => {
+        WindowEvent::Focused(false) if state.in_exam() => {
             let _ = window.emit("exam-window-left", ());
         }
         _ => {}
@@ -76,7 +60,15 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
 }
 
 fn main() {
+    // Started with administrator rights, only to turn protection on or off.
+    #[cfg(windows)]
+    if let Some(code) = windows::run_as_admin() {
+        std::process::exit(code);
+    }
+
     tauri::Builder::default()
+        // Otherwise the key blocker hears nothing while this window is in front.
+        .device_event_filter(tauri::DeviceEventFilter::Always)
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
@@ -84,9 +76,27 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_http::init())
-        .manage(ExamLock::default())
-        .invoke_handler(tauri::generate_handler![set_exam_lock, save_to_downloads])
+        .manage(Protection::default())
+        .invoke_handler(tauri::generate_handler![
+            save_to_downloads,
+            protection::set_exam_lock,
+            protection::protection_status,
+            protection::verify_pin,
+            protection::end_admin,
+            protection::pause_protection,
+            protection::protect,
+            protection::unprotect,
+            protection::quit_app,
+        ])
         .on_window_event(on_window_event)
+        .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                #[cfg(windows)]
+                windows::start_guard(window.hwnd()?.0 as isize);
+                app.state::<Protection>().refresh(&window)?;
+            }
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("Mockito failed to start");
 }
