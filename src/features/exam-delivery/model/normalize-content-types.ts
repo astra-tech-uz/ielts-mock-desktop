@@ -44,9 +44,20 @@ const STAFF_ONLY_NODE_TYPES = new Set([
   "instructionBlock",
 ]);
 
+/**
+ * A text node with no text. ProseMirror refuses the whole document over one
+ * ("Empty text nodes are not allowed") and TipTap then shows an empty page,
+ * so they are dropped; nothing is lost. Older generated papers have them.
+ */
+function isEmptyText(node: unknown): boolean {
+  if (typeof node !== "object" || node === null) return false;
+  const { type, text } = node as { type?: unknown; text?: unknown };
+  return type === "text" && (typeof text !== "string" || text === "");
+}
+
 export function normalizeContentTypes<T>(node: T): T {
   if (Array.isArray(node)) {
-    return node.map((n) => normalizeContentTypes(n)) as unknown as T;
+    return node.filter((n) => !isEmptyText(n)).map((n) => normalizeContentTypes(n)) as unknown as T;
   }
   if (node === null || typeof node !== "object") {
     return node;
